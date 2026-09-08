@@ -2,15 +2,14 @@
 
 Status: **planned, not implemented**. This document is the scope and cost guardrails for the next phase; `infra/terraform/`, `dbt/`, `dlt_pipelines/` and `orchestration/databricks_bundle/` are still empty. Track this phase with the `wayfinder` skill (multi-session project mapping) once available in a new session.
 
-## Budget approach (revised — do not rely on the Azure free trial)
+## Budget approach
 
-The Azure "Free Trial" offer is designed to expire: ~30 days or until the one-time credit runs out, whichever comes first, after which resources become inaccessible until you upgrade. That's a bad foundation for something meant to be picked up and put down over months.
+**The default, for at least the first ~3 months, is US$0** — the local track (already built) is the primary way to practice. The Azure track only gets turned on for occasional, deliberate sessions, and even then the hard ceiling is **US$3 total**, not per month. If a session is about to cross that line, stop and tear down rather than "finish the exercise first."
 
-Instead:
-1. **Use a normal Pay-As-You-Go subscription**, not the Free Trial product. No forced expiry.
-2. **Set an Azure Cost Management budget with alerts** at 50% / 80% / 100% of a low monthly ceiling (target: **US$10-15/month**) — configured *before* provisioning anything.
-3. **Prefer serverless/consumption pricing everywhere possible**: Databricks Serverless SQL Warehouse (scales to zero), Event Hubs Basic tier, ADLS Gen2 (a few MB of synthetic data costs cents/month). Idle cost should trend toward zero, not sit at a fixed monthly minimum.
-4. **Discipline via Terraform, split into "expensive" and "cheap" modules**: anything billed by the hour (clusters, SQL Warehouses, DLT pipeline compute) gets `terraform destroy`'d at the end of every study session. Anything that costs pennies sitting idle (the workspace itself, the Unity Catalog metastore, ADLS storage) can stay provisioned between sessions so you're not re-doing setup from scratch every time.
+1. **Either the Azure Free Trial or a Pay-As-You-Go subscription is fine** — the trial's free credit is real money saved, and for short bounded sessions (not something meant to stay up continuously) the trial's eventual expiry/lock-out is an acceptable trade, not a blocker. Don't over-engineer around avoiding it.
+2. **Set an Azure Cost Management budget with alerts** at 50% / 80% / 100% of **US$3** — configured *before* provisioning anything, regardless of which subscription type is used.
+3. **Prefer serverless/consumption pricing everywhere possible**: Databricks Serverless SQL Warehouse (scales to zero), Event Hubs Basic tier, ADLS Gen2 (a few MB of synthetic data costs cents/month). Idle cost should trend toward zero, not sit at a fixed minimum.
+4. **Discipline via Terraform, split into "expensive" and "cheap" modules**: anything billed by the hour (clusters, SQL Warehouses, DLT pipeline compute) gets `terraform destroy`'d at the end of every study session — no exceptions, since there's no monthly buffer to absorb a forgotten cluster. Anything that costs pennies sitting idle (the workspace itself, the Unity Catalog metastore, ADLS storage) can stay provisioned between sessions so setup isn't redone from scratch every time — but if the trial is being used and it's approaching expiry, expect to lose even that and be fine re-provisioning later.
 
 ## Scope (what gets built here)
 
