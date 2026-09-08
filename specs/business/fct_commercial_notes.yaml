@@ -1,0 +1,54 @@
+table: FCT_COMMERCIAL_NOTES
+description: >
+  One row per advisor interaction note. Row-level restricted the same way as
+  DIM_CUSTOMER -- an advisor only sees notes for customers they have been
+  granted access to.
+partition: DT_BUSINESS
+parent_tables:
+  - STD.commercial_notes
+  - STD.advisors
+columns:
+  - name: NOTE_ID
+    type: STRING
+    nullable: false
+  - name: CUSTOMER_ID
+    type: STRING
+    nullable: false
+  - name: ADVISOR_ID
+    type: STRING
+    nullable: false
+  - name: ADVISOR_NAME
+    type: STRING
+    nullable: true
+  - name: NOTE_TYPE
+    type: STRING
+    nullable: false
+  - name: NOTE_TEXT
+    type: STRING
+    nullable: false
+  - name: NOTE_DATE
+    type: DATE
+    nullable: false
+  - name: DT_BUSINESS
+    type: DATE
+    nullable: false
+definition: >
+  SELECT
+    n.note_id AS NOTE_ID,
+    n.customer_id AS CUSTOMER_ID,
+    n.advisor_id AS ADVISOR_ID,
+    a.advisor_name AS ADVISOR_NAME,
+    n.note_type AS NOTE_TYPE,
+    n.note_text AS NOTE_TEXT,
+    n.note_date AS NOTE_DATE,
+    n.dt_business AS DT_BUSINESS
+  FROM commercial_notes n
+  LEFT JOIN advisors a ON n.advisor_id = a.advisor_id
+security_policy:
+  advisor_customer_access:
+    - CUSTOMER_ID
+security_masking: []
+serving_keys:
+  primary_key:
+    - NOTE_ID
+    - DT_BUSINESS

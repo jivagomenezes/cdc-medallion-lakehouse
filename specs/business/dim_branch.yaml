@@ -1,0 +1,39 @@
+table: DIM_BRANCH
+description: >
+  Branch reference dimension. No access restrictions -- branch metadata is
+  public reference data across the organization.
+partition: DT_BUSINESS
+parent_tables:
+  - STD.branches
+columns:
+  - name: BRANCH_ID
+    type: STRING
+    nullable: false
+    description: Unique branch identifier
+  - name: BRANCH_NAME
+    type: STRING
+    nullable: false
+  - name: COUNTRY
+    type: STRING
+    nullable: false
+  - name: REGION
+    type: STRING
+    nullable: false
+  - name: DT_BUSINESS
+    type: DATE
+    nullable: false
+    description: Business snapshot date (partition column)
+definition: >
+  SELECT
+    branch_id   AS BRANCH_ID,
+    branch_name AS BRANCH_NAME,
+    country     AS COUNTRY,
+    region      AS REGION,
+    dt_business AS DT_BUSINESS
+  FROM branches
+security_policy: {}
+security_masking: []
+serving_keys:
+  primary_key:
+    - BRANCH_ID
+    - DT_BUSINESS

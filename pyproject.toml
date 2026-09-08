@@ -1,0 +1,28 @@
+[project]
+name = "cdc-medallion-lakehouse"
+version = "0.1.0"
+description = "CDC-driven medallion lakehouse: synthetic CRM domain, Debezium + Kafka + Spark + Delta Lake, with an Azure Databricks/Unity Catalog track."
+requires-python = ">=3.10"
+dependencies = [
+    "pyspark==3.5.3",
+    "delta-spark==3.2.1",
+    "pyyaml>=6.0.1",
+    "pydantic>=2.7",
+    "faker>=25.0",
+    "psycopg2-binary>=2.9",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.5"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["engine", "jobs", "seed", "security"]
