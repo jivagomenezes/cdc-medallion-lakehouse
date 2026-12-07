@@ -1,6 +1,6 @@
 DATE ?= $(shell date +%Y-%m-%d)
 
-.PHONY: up down logs seed mutate validate ingest archive compute pipeline test generate-security psql lint
+.PHONY: up down logs seed mutate validate bronze silver gold pipeline test generate-security psql lint
 
 up:
 	docker compose up -d
@@ -21,20 +21,20 @@ mutate:
 	uv run python -m seed.generate mutate --ops 30
 
 validate:
-	uv run python -m engine.validator specs/business
+	uv run python -m engine.validator specs/gold
 
-ingest:
-	uv run python -m jobs.ingestion_start
+bronze:
+	uv run python -m jobs.bronze_ingest
 
-archive:
-	uv run python -m jobs.archive_start --business-date $(DATE)
+silver:
+	uv run python -m jobs.silver_build --business-date $(DATE)
 
-compute:
-	uv run python -m jobs.compute_start --business-date $(DATE)
+gold:
+	uv run python -m jobs.gold_build --business-date $(DATE)
 
-pipeline: ingest
-	$(MAKE) archive DATE=$(DATE)
-	$(MAKE) compute DATE=$(DATE)
+pipeline: bronze
+	$(MAKE) silver DATE=$(DATE)
+	$(MAKE) gold DATE=$(DATE)
 
 generate-security:
 	uv run python -m security.generate_policies

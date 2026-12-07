@@ -56,7 +56,7 @@ make mutate
 ```bash
 make pipeline DATE=$(date +%Y-%m-%d)
 ```
-This runs, in order: `ingestion_start` (Kafka → Bronze), `archive_start` (Bronze → Silver), `compute_start` (Silver → Gold, driven by `specs/business/*.yaml`). Expected tail of output:
+This runs, in order: `bronze_ingest` (Kafka → Bronze), `silver_build` (Bronze → Silver), `gold_build` (Silver → Gold, driven by `specs/gold/*.yaml`). Expected tail of output:
 ```
 DIM_ADVISOR: 10 rows
 DIM_BRANCH: 5 rows
@@ -79,7 +79,7 @@ Check the observability log — this is what a downstream job would query before
 uv run python -c "
 from jobs.spark_session import get_spark
 spark = get_spark('explore')
-spark.read.format('delta').load('data/context_log').orderBy('table_name').show(truncate=60)
+spark.read.format('delta').load('data/run_log').orderBy('table_name').show(truncate=60)
 "
 ```
 
@@ -89,21 +89,21 @@ spark.read.format('delta').load('data/context_log').orderBy('table_name').show(t
 make generate-security
 cat security/generated/dim_customer_unity_catalog.sql
 ```
-This is generated straight from `specs/business/dim_customer.yaml`'s `security_policy` / `security_masking` keys — nothing here is hand-written per table.
+This is generated straight from `specs/gold/dim_customer.yaml`'s `row_filters` / `masked_columns` keys — nothing here is hand-written per table.
 
 ## 5. Validate specs (the CI quality gate) and run tests
 
 ```bash
 make validate   # exits non-zero if a spec has an error-level issue
-make test        # pytest: spec parsing, validator, context log (real Spark+Delta), security SQL generation
+make test        # pytest: spec parsing, validator, run log (real Spark+Delta), security SQL generation
 ```
 
 ## 6. Re-run for a different date, or just some tables
 
 ```bash
-make archive DATE=2026-01-15
-make compute DATE=2026-01-15
-uv run python -m jobs.compute_start --business-date 2026-01-15 --table DIM_CUSTOMER
+make silver DATE=2026-01-15
+make gold DATE=2026-01-15
+uv run python -m jobs.gold_build --business-date 2026-01-15 --table DIM_CUSTOMER
 ```
 Re-running the same date is safe — each write only replaces that date's partition (`replaceWhere`), never the whole table.
 
@@ -111,5 +111,5 @@ Re-running the same date is safe — each write only replaces that date's partit
 
 ```bash
 make down   # stops and removes containers + the Postgres volume
-rm -rf data # local Bronze/Silver/Gold/checkpoints/context_log
+rm -rf data # local Bronze/Silver/Gold/checkpoints/run_log
 ```

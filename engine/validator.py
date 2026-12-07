@@ -1,9 +1,8 @@
-"""Conformance checker for business-layer YAML specs.
+"""Conformance checker for Gold-layer YAML specs.
 
-Mirrors the "yaml_checker" pattern from production: instead of hand-inspecting
-YAMLs for typos, this runs as a CI gate and catches drift automatically --
+Instead of hand-inspecting YAMLs for typos, this runs as a CI gate and catches drift automatically --
 security columns that don't exist, primary keys that reference undeclared
-columns, aliases that never appear in the SQL definition, and so on.
+columns, aliases that never appear in the SQL, and so on.
 """
 from __future__ import annotations
 
@@ -12,7 +11,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from engine.deserializer import TableSpec, load_all_specs
+from engine.spec import TableSpec, load_all_specs
 
 
 @dataclass
@@ -36,44 +35,44 @@ def validate_spec(spec: TableSpec, known_tables: set[str]) -> list[Issue]:
             Issue(spec.table, "partition", f"partition column '{spec.partition}' not declared in columns", "error")
         )
 
-    for col in spec.security_masking:
+    for col in spec.masked_columns:
         if col not in col_names:
             issues.append(
-                Issue(spec.table, "security_masking", f"masked column '{col}' not declared in columns", "error")
+                Issue(spec.table, "masked_columns", f"masked column '{col}' not declared in columns", "error")
             )
 
-    for sec_table, cols in spec.security_policy.items():
+    for sec_table, cols in spec.row_filters.items():
         for col in cols:
             if col not in col_names:
                 issues.append(
                     Issue(
                         spec.table,
-                        "security_policy",
+                        "row_filters",
                         f"'{sec_table}' join column '{col}' not declared in columns",
                         "error",
                     )
                 )
 
-    definition_lower = spec.definition.lower()
+    sql_lower = spec.sql.lower()
     for col in spec.column_names:
-        if f"as {col.lower()}" not in definition_lower:
+        if f"as {col.lower()}" not in sql_lower:
             issues.append(
-                Issue(spec.table, "columns", f"'{col}' has no matching 'AS {col}' alias in definition", "warning")
+                Issue(spec.table, "columns", f"'{col}' has no matching 'AS {col}' alias in sql", "warning")
             )
 
-    for parent in spec.gold_parents:
+    for parent in spec.gold_sources:
         if parent not in known_tables:
             issues.append(
-                Issue(spec.table, "parent_tables", f"GOLD.{parent} is not a known table spec", "error")
+                Issue(spec.table, "sources", f"gold.{parent} is not a known table spec", "error")
             )
 
-    pk = spec.serving_keys.primary_key
+    pk = spec.primary_key
     if not pk:
-        issues.append(Issue(spec.table, "serving_keys", "no primary_key declared", "warning"))
+        issues.append(Issue(spec.table, "primary_key", "no primary_key declared", "warning"))
     for col in pk:
         if col not in col_names:
             issues.append(
-                Issue(spec.table, "serving_keys", f"primary_key column '{col}' not declared in columns", "error")
+                Issue(spec.table, "primary_key", f"primary_key column '{col}' not declared in columns", "error")
             )
 
     return issues
@@ -89,7 +88,7 @@ def validate_all(specs_dir: Path) -> list[Issue]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Validate business-layer YAML specs")
+    parser = argparse.ArgumentParser(description="Validate Gold-layer YAML specs")
     parser.add_argument("specs_dir", type=Path)
     args = parser.parse_args()
 

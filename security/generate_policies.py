@@ -1,7 +1,7 @@
 """Generates row-filter and column-masking SQL from the same YAML specs used
 to build the Gold layer -- single source of truth for both the transformation
-and the security policy (mirrors security_policy/security_masking in
-production: change the YAML once, both the data and the access rule follow).
+and the access rules (row_filters / masked_columns): change the YAML once,
+and both the data and the access rule follow.
 
 Emits two flavours per table:
   - <table>_local.sql          a Spark SQL view, runnable today against the
@@ -15,22 +15,22 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from engine.deserializer import TableSpec, load_all_specs
+from engine.spec import TableSpec, load_all_specs
 
 
 def _local_view_sql(spec: TableSpec, source_catalog: str = "gold") -> str:
     table = spec.table.lower()
-    lines = [f"-- Auto-generated from specs/business/{table}.yaml. Do not edit by hand."]
+    lines = [f"-- Auto-generated from specs/gold/{table}.yaml. Do not edit by hand."]
 
     select_exprs = []
     for col in spec.columns:
-        if col.name in spec.security_masking:
+        if col.name in spec.masked_columns:
             select_exprs.append(f"CASE WHEN is_privileged_user() THEN {col.name} ELSE '***MASKED***' END AS {col.name}")
         else:
             select_exprs.append(col.name)
 
     where_clauses = []
-    for sec_table, join_cols in spec.security_policy.items():
+    for sec_table, join_cols in spec.row_filters.items():
         for col in join_cols:
             where_clauses.append(
                 f"({col} IN (SELECT customer_id FROM {sec_table} WHERE advisor_id = current_user_id()) "
@@ -50,12 +50,12 @@ def _unity_catalog_sql(spec: TableSpec, catalog: str = "meridian_dev") -> str:
     table = spec.table.lower()
     fq_table = f"{catalog}.gold.{table}"
     lines = [
-        f"-- Auto-generated from specs/business/{table}.yaml. Do not edit by hand.",
+        f"-- Auto-generated from specs/gold/{table}.yaml. Do not edit by hand.",
         "-- Requires Unity Catalog (Azure Databricks Premium track, see docs/02-runbook-azure.md).",
         "",
     ]
 
-    for sec_table, join_cols in spec.security_policy.items():
+    for sec_table, join_cols in spec.row_filters.items():
         for col in join_cols:
             fn = f"{catalog}.security.rls_{table}_{col.lower()}"
             lines += [
@@ -69,7 +69,7 @@ def _unity_catalog_sql(spec: TableSpec, catalog: str = "meridian_dev") -> str:
                 "",
             ]
 
-    for col in spec.security_masking:
+    for col in spec.masked_columns:
         lines += [
             f"ALTER TABLE {fq_table} ALTER COLUMN {col}",
             (
@@ -96,7 +96,7 @@ def generate(specs_dir: Path, out_dir: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--specs-dir", type=Path, default=Path("specs/business"))
+    parser.add_argument("--specs-dir", type=Path, default=Path("specs/gold"))
     parser.add_argument("--out-dir", type=Path, default=Path("security/generated"))
     args = parser.parse_args()
     generate(args.specs_dir, args.out_dir)

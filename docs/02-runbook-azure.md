@@ -16,12 +16,12 @@ Status: **planned, not implemented**. This document is the scope and cost guardr
 | Piece | Purpose |
 |---|---|
 | `infra/terraform/` | Resource group, Azure Databricks workspace (**Premium** SKU — required for Unity Catalog), ADLS Gen2, Event Hubs (Kafka-compatible endpoint), Unity Catalog metastore + catalog. Split into always-on and per-session modules per the budget approach above. |
-| Event Hubs swap | Point `jobs/ingestion_start.py` at the Event Hubs Kafka endpoint instead of Redpanda — should be a `--bootstrap-servers` + SASL config change, no code change. This is the concrete test of the "zero code change" claim in `docs/00-architecture.md`. |
+| Event Hubs swap | Point `jobs/bronze_ingest.py` at the Event Hubs Kafka endpoint instead of Redpanda — should be a `--bootstrap-servers` + SASL config change, no code change. This is the concrete test of the "zero code change" claim in `docs/00-architecture.md`. |
 | Unity Catalog | Run the already-generated `security/generated/*_unity_catalog.sql` files for real, against real Unity Catalog row filters and column masks. |
 | `dlt_pipelines/` | Re-implement 2-3 Gold tables (e.g. `DIM_CUSTOMER`, `FCT_COMMERCIAL_NOTES`) as Delta Live Tables, with `@dlt.expect` data-quality rules. |
 | `dbt/` | Re-implement the same 2-3 tables with `dbt-databricks`. |
 | `orchestration/databricks_bundle/` | `databricks.yml` + job definitions, deployed via `databricks bundle deploy`. GitHub Actions workflow to validate/deploy on push. |
-| Databricks Workflows | Orchestrate archive → compute (→ DLT/dbt comparison tasks) as a real scheduled job, not a `make pipeline` shell command. |
+| Databricks Workflows | Orchestrate silver → gold (→ DLT/dbt comparison tasks) as a real scheduled job, not a `make pipeline` shell command. |
 
 See [ADR 0002](adr/0002-delta-lake-vs-iceberg.md) and [ADR 0003](adr/0003-yaml-spec-engine-vs-dbt-vs-dlt.md) for why Delta Lake and a three-way DLT/dbt/custom-engine comparison were chosen ahead of time.
 

@@ -31,8 +31,8 @@ jobs:
       - name: Lint
         run: uv run ruff check .
 
-      - name: Validate business-layer YAML specs (quality gate)
-        run: uv run python -m engine.validator specs/business
+      - name: Validate Gold-layer YAML specs (quality gate)
+        run: uv run python -m engine.validator specs/gold
 
       - name: Run tests
         run: uv run pytest -q
