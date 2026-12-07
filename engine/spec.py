@@ -1,8 +1,7 @@
-"""Parses and validates YAML business-layer table specs.
+"""Parses and validates the YAML specs that define each Gold table.
 
-Mirrors, structurally, the pattern used in production CDC lakehouses to keep
-table definitions declarative: a table's schema, lineage, transformation SQL
-and security policy all live in one YAML file instead of being scattered
+Keeps table definitions declarative: a table's schema, sources, transformation
+SQL and access rules all live in one YAML file instead of being scattered
 across pipeline code. Adding a table becomes a config change, not a code
 change.
 """
@@ -25,26 +24,22 @@ class ColumnSpec(BaseModel):
     description: str = ""
 
 
-class ServingKeys(BaseModel):
-    primary_key: list[str] = Field(default_factory=list)
-
-
 class TableSpec(BaseModel):
     table: str
     description: str = ""
     partition: str
-    parent_tables: list[str]
+    sources: list[str]
     columns: list[ColumnSpec]
-    definition: str
-    security_policy: dict[str, list[str]] = Field(default_factory=dict)
-    security_masking: list[str] = Field(default_factory=list)
-    serving_keys: ServingKeys = Field(default_factory=ServingKeys)
+    sql: str
+    row_filters: dict[str, list[str]] = Field(default_factory=dict)
+    masked_columns: list[str] = Field(default_factory=list)
+    primary_key: list[str] = Field(default_factory=list)
 
-    @field_validator("parent_tables")
+    @field_validator("sources")
     @classmethod
     def _non_empty_parents(cls, v: list[str]) -> list[str]:
         if not v:
-            raise ValueError("parent_tables must not be empty")
+            raise ValueError("sources must not be empty")
         return v
 
     @field_validator("columns")
@@ -54,11 +49,11 @@ class TableSpec(BaseModel):
             raise ValueError("columns must not be empty")
         return v
 
-    @field_validator("definition")
+    @field_validator("sql")
     @classmethod
-    def _clean_definition(cls, v: str) -> str:
+    def _clean_sql(cls, v: str) -> str:
         if not v or not v.strip():
-            raise ValueError("definition must not be empty")
+            raise ValueError("sql must not be empty")
         cleaned = _SQL_COMMENT_RE.sub("", v)
         cleaned = _WHITESPACE_RE.sub(" ", cleaned)
         return cleaned.strip()
@@ -68,14 +63,14 @@ class TableSpec(BaseModel):
         return [c.name for c in self.columns]
 
     @property
-    def std_parents(self) -> list[str]:
-        """Parent tables read from the Standard/Silver layer (STD.<name>)."""
-        return [p.split(".", 1)[1] for p in self.parent_tables if p.startswith("STD.")]
+    def silver_sources(self) -> list[str]:
+        """Parent tables read from the Silver layer (silver.<name>)."""
+        return [p.split(".", 1)[1] for p in self.sources if p.startswith("silver.")]
 
     @property
-    def gold_parents(self) -> list[str]:
-        """Parent tables read from other, already-computed Gold specs (GOLD.<name>)."""
-        return [p.split(".", 1)[1] for p in self.parent_tables if p.startswith("GOLD.")]
+    def gold_sources(self) -> list[str]:
+        """Parent tables read from other, already-computed Gold specs (gold.<name>)."""
+        return [p.split(".", 1)[1] for p in self.sources if p.startswith("gold.")]
 
 
 def load_spec(path: Path) -> TableSpec:

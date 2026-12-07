@@ -7,7 +7,7 @@ types. Two matter here:
 Everything else (ids, names, free text) comes through as plain JSON strings.
 This is a well-known Debezium gotcha -- DATE columns silently show up as
 small integers, not "2026-01-16" strings -- so DATE_FIELDS below tells
-archive_start.py which columns need the epoch-days conversion.
+silver_build.py which columns need the epoch-days conversion.
 """
 from __future__ import annotations
 

@@ -1,9 +1,9 @@
 from pathlib import Path
 
-from engine.deserializer import load_all_specs
+from engine.spec import load_all_specs
 from security.generate_policies import generate
 
-SPECS_DIR = Path(__file__).resolve().parents[1] / "specs" / "business"
+SPECS_DIR = Path(__file__).resolve().parents[1] / "specs" / "gold"
 
 
 def test_generates_two_files_per_spec(tmp_path):

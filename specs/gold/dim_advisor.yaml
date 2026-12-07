@@ -3,10 +3,10 @@ description: >
   Advisor reference dimension, denormalized with the branch name. No access
   restrictions -- advisor identity is visible org-wide, unlike the customers
   and notes they own.
-partition: DT_BUSINESS
-parent_tables:
-  - STD.advisors
-  - STD.branches
+partition: BUSINESS_DATE
+sources:
+  - silver.advisors
+  - silver.branches
 columns:
   - name: ADVISOR_ID
     type: STRING
@@ -23,22 +23,21 @@ columns:
   - name: HIRE_DATE
     type: DATE
     nullable: true
-  - name: DT_BUSINESS
+  - name: BUSINESS_DATE
     type: DATE
     nullable: false
-definition: >
+sql: >
   SELECT
     a.advisor_id   AS ADVISOR_ID,
     a.advisor_name AS ADVISOR_NAME,
     a.branch_id    AS BRANCH_ID,
     b.branch_name  AS BRANCH_NAME,
     a.hire_date    AS HIRE_DATE,
-    a.dt_business  AS DT_BUSINESS
+    a.business_date  AS BUSINESS_DATE
   FROM advisors a
   LEFT JOIN branches b ON a.branch_id = b.branch_id
-security_policy: {}
-security_masking: []
-serving_keys:
-  primary_key:
-    - ADVISOR_ID
-    - DT_BUSINESS
+row_filters: {}
+masked_columns: []
+primary_key:
+  - ADVISOR_ID
+  - BUSINESS_DATE

@@ -1,6 +1,6 @@
 """Delta-backed observability log: one row per (table, business_date) run.
 
-Mirrors the CONTEXT_LOG pattern from production pipelines. Without this,
+An append-only run log is a common pattern in batch pipelines. Without it,
 there is no reliable, programmatic way to know whether a table for a given
 date finished successfully -- which is what blocks safe re-runs and
 parent/child dependency checks (a Gold table should not compute from a
@@ -24,7 +24,7 @@ SCHEMA = StructType(
     [
         StructField("table_name", StringType(), False),
         StructField("business_date", StringType(), False),
-        StructField("status", StringType(), False),  # BEGIN_LOAD | SUCCESS | FAILURE
+        StructField("status", StringType(), False),  # RUNNING | SUCCESS | FAILURE
         StructField("row_count", IntegerType(), True),
         StructField("error_message", StringType(), True),
         StructField("started_at", TimestampType(), False),
@@ -51,7 +51,7 @@ def record_start(spark: SparkSession, path: str, table_name: str, business_date:
         {
             "table_name": table_name,
             "business_date": business_date,
-            "status": "BEGIN_LOAD",
+            "status": "RUNNING",
             "row_count": None,
             "error_message": None,
             "started_at": datetime.now(timezone.utc),

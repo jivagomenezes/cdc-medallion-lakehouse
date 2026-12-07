@@ -2,9 +2,9 @@ table: DIM_BRANCH
 description: >
   Branch reference dimension. No access restrictions -- branch metadata is
   public reference data across the organization.
-partition: DT_BUSINESS
-parent_tables:
-  - STD.branches
+partition: BUSINESS_DATE
+sources:
+  - silver.branches
 columns:
   - name: BRANCH_ID
     type: STRING
@@ -19,21 +19,20 @@ columns:
   - name: REGION
     type: STRING
     nullable: false
-  - name: DT_BUSINESS
+  - name: BUSINESS_DATE
     type: DATE
     nullable: false
-    description: Business snapshot date (partition column)
-definition: >
+    description: Snapshot date (partition column)
+sql: >
   SELECT
     branch_id   AS BRANCH_ID,
     branch_name AS BRANCH_NAME,
     country     AS COUNTRY,
     region      AS REGION,
-    dt_business AS DT_BUSINESS
+    business_date AS BUSINESS_DATE
   FROM branches
-security_policy: {}
-security_masking: []
-serving_keys:
-  primary_key:
-    - BRANCH_ID
-    - DT_BUSINESS
+row_filters: {}
+masked_columns: []
+primary_key:
+  - BRANCH_ID
+  - BUSINESS_DATE

@@ -5,11 +5,11 @@ description: >
   granted access via advisor_customer_access -- the exact same table that
   drives both the row filter AND the masking below, so there is one place to
   change the access model instead of several.
-partition: DT_BUSINESS
-parent_tables:
-  - STD.customers
-  - STD.branches
-  - STD.advisors
+partition: BUSINESS_DATE
+sources:
+  - silver.customers
+  - silver.branches
+  - silver.advisors
 columns:
   - name: CUSTOMER_ID
     type: STRING
@@ -38,10 +38,10 @@ columns:
   - name: CUSTOMER_TYPE
     type: STRING
     nullable: true
-  - name: DT_BUSINESS
+  - name: BUSINESS_DATE
     type: DATE
     nullable: false
-definition: >
+sql: >
   SELECT
     c.customer_id AS CUSTOMER_ID,
     concat(c.first_name, ' ', c.last_name) AS FULL_NAME,
@@ -51,18 +51,17 @@ definition: >
     b.branch_name AS BRANCH_NAME,
     a.advisor_name AS ADVISOR_NAME,
     c.customer_type AS CUSTOMER_TYPE,
-    c.dt_business AS DT_BUSINESS
+    c.business_date AS BUSINESS_DATE
   FROM customers c
   LEFT JOIN branches b ON c.branch_id = b.branch_id
   LEFT JOIN advisors a ON c.advisor_id = a.advisor_id
-security_policy:
+row_filters:
   advisor_customer_access:
     - CUSTOMER_ID
-security_masking:
+masked_columns:
   - NATIONAL_ID
   - EMAIL
   - PHONE
-serving_keys:
-  primary_key:
-    - CUSTOMER_ID
-    - DT_BUSINESS
+primary_key:
+  - CUSTOMER_ID
+  - BUSINESS_DATE

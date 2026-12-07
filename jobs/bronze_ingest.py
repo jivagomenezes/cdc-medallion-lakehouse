@@ -2,13 +2,12 @@
 
 Schema-agnostic on purpose: captures the raw CDC message byte-for-byte (as a
 JSON string) plus routing metadata, so Bronze can always be replayed even if
-a bug is later found in how Silver decodes it. Mirrors the "immutable raw
-archive" design used in production -- the raw layer is never rewritten,
-only ever appended to and re-read from.
+a bug is later found in how Silver decodes it. Bronze is an immutable raw
+layer: it is never rewritten, only ever appended to and re-read from.
 
 Runs with `trigger(availableNow=True)` by default: read everything currently
 available and stop, which is what you want for local dev / one-shot demo
-runs (and for backfills). Pass --continuous for the production-shaped
+runs (and for backfills). Pass --continuous for the
 always-on streaming mode with a fixed micro-batch interval.
 """
 from __future__ import annotations
@@ -25,7 +24,7 @@ KAFKA_PACKAGE = "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3"
 
 
 def run(bootstrap_servers: str, topic_pattern: str, bronze_base: str, trigger_once: bool = True) -> None:
-    spark = get_spark("ingestion_start", extra_packages=[KAFKA_PACKAGE])
+    spark = get_spark("bronze_ingest", extra_packages=[KAFKA_PACKAGE])
 
     raw = (
         spark.readStream.format("kafka")

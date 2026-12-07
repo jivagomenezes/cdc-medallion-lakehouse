@@ -1,4 +1,4 @@
-"""Bronze -> Standard (Silver).
+"""Bronze -> Silver.
 
 For each source table and a given business date:
   1. Parse the raw Debezium JSON envelope with an explicit schema (see
@@ -11,7 +11,7 @@ For each source table and a given business date:
      full current-state snapshot per day, so a deleted row simply isn't
      present, rather than needing a separate tombstone column.
   4. Fix up epoch-days DATE columns (see jobs/schemas.py) and write a full
-     daily snapshot partitioned by dt_business, replacing only that
+     daily snapshot partitioned by business_date, replacing only that
      partition so re-runs for the same date are idempotent.
 """
 from __future__ import annotations
@@ -70,20 +70,20 @@ def _decode_table(bronze: DataFrame, table: str, business_date: str) -> DataFram
     for date_field in DATE_FIELDS.get(table, []):
         flat = flat.withColumn(date_field, F.expr(f"date_add(DATE'1970-01-01', {date_field})"))
 
-    return flat.withColumn("dt_business", F.lit(business_date).cast("date"))
+    return flat.withColumn("business_date", F.lit(business_date).cast("date"))
 
 
 def _write_partition(df: DataFrame, out_path: str, business_date: str, spark) -> None:
-    writer = df.write.format("delta").partitionBy("dt_business")
+    writer = df.write.format("delta").partitionBy("business_date")
     if DeltaTable.isDeltaTable(spark, out_path):
-        writer = writer.mode("overwrite").option("replaceWhere", f"dt_business = '{business_date}'")
+        writer = writer.mode("overwrite").option("replaceWhere", f"business_date = '{business_date}'")
     else:
         writer = writer.mode("overwrite")
     writer.save(out_path)
 
 
 def run(bronze_base: str, silver_base: str, business_date: str, tables: list[str]) -> dict[str, int]:
-    spark = get_spark("archive_start")
+    spark = get_spark("silver_build")
     bronze = spark.read.format("delta").load(bronze_base)
 
     counts: dict[str, int] = {}
@@ -92,12 +92,12 @@ def run(bronze_base: str, silver_base: str, business_date: str, tables: list[str
         out_path = f"{silver_base}/{table}"
         _write_partition(silver_df, out_path, business_date, spark)
         counts[table] = silver_df.count()
-        logger.info("archived %s: %s rows for %s", table, counts[table], business_date)
+        logger.info("built %s: %s rows for %s", table, counts[table], business_date)
     return counts
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Bronze -> Standard (Silver) batch archive")
+    parser = argparse.ArgumentParser(description="Bronze -> Silver batch build")
     parser.add_argument("--bronze-base", default="data/bronze")
     parser.add_argument("--silver-base", default="data/silver")
     parser.add_argument("--business-date", required=True)
